@@ -350,6 +350,25 @@ message (`go(res, url, { ok | err })`); every database change is additive and ru
 ## 7. Version history (short)
 
 - **v0.76.1** 👀 Preview is also in a role's edit form (under Save role), previewing the role as saved.
+- **v0.84.1** People → "N people have no app role yet · Show them" now lists them (the status filter was also reading
+  "norole" and hid everyone).
+- **v0.84** Running safely with real families: Express 4.22.3 (fixes body-parser and qs advisories; npm audit clean;
+  package-lock.json changed). Security headers (no framing by other sites, nosniff, referrer policy, permissions policy,
+  HSTS on HTTPS). Server errors (pages and background jobs) email the administrators, at most once per 30 minutes per
+  error (template "Server error alert"; staging only logs). Privacy page (public) and Send feedback (emails the
+  administrators; template "Feedback from a user"), both in the footer. Account → Emails: turn open spots and helper spot
+  emails off or on (users.optional_emails); those emails skip accounts that turned them off and say how to turn them off.
+- **v0.83** Layout and scrolling pass (audited every page for admin, coach, team manager, parent, athlete and a view-only
+  role, on phone and desktop). Phones: no page scrolls sideways (was 18 admin / 10 coach / 15 manager pages); "is this a
+  phone?" uses the device's real width, so report tables reliably become cards; touchscreens (phones, tablets, foldables)
+  always scroll the whole page: Check-in rosters and the sign-up list no longer use a fixed-height inner box there (the
+  "swipe on the right edge" problem); fixed-height lists (Needs attention, sign-in history, Sign in as) grow on phones.
+  Desktop: wide tables scroll inside their own box (pinned headers only when a table fits); html/body/main clip sideways
+  overflow. Polish: report categories swipe as one strip; Needs-attention chips wrap; My Claims header button under the
+  text; sign-up filters in an even grid; Group by options on one line; one "Board structure" title; parent/guardian rows
+  and Link parent box; Send a message drop-downs fit; Make list pop-up width; bigger tap targets on phones; Sessions
+  report note corrected. Access: Send a message no longer shows coaches the Claim Boards and App Settings links; People
+  pages hide Import, Clean up, Export, Merge, Assessments and Board setup links from roles that can't open them.
 - **v0.82** Reports → Participation → Claims: "Type: All claims / Extra spots only" (extra spots = active claims made
   past a reached limit when leftover spots opened; helper spots aren't extras). Group by Person shows each athlete's
   extra spots used; Group by Claim lists each extra session. New columns: Extra spots (by person) and Extra spot (by

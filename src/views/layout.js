@@ -62,7 +62,7 @@ const FLASH_JS = `<script>(function () {
     n.addEventListener("mouseenter", function () { clearTimeout(timer); }); n.addEventListener("mouseleave", later); later();
   });
 })();</script>`;
-const foot = () => `<footer class="foot">© ${new Date().getFullYear()} ${esc(LABELS.org_name || "Chippewa Valley Raptors")} <span class="foot-dot">·</span> <span class="ver" title="App version">${VERSION}</span></footer>`;
+const foot = () => `<footer class="foot">© ${new Date().getFullYear()} ${esc(LABELS.org_name || "Chippewa Valley Raptors")} <span class="foot-dot">·</span> <a class="foot-l" href="/privacy">Privacy</a> <span class="foot-dot">·</span> <a class="foot-l" href="/feedback">Send feedback</a> <span class="foot-dot">·</span> <span class="ver" title="App version">${VERSION}</span></footer>`;
 
 // Signed-out pages use the dark sign-in gate, like the tryout app's admin login
 function gateLayout({ title, body, flash }) {
@@ -187,4 +187,4 @@ const errorPage = (msg, opts = {}) =>
       ? `<section class="panel"><h1>Something went wrong</h1><p class="lede">${esc(msg)}</p><a class="btn" href="/">Go back</a></section>`
       : `<div class="gate-card"><h1>Something went wrong</h1><p>${esc(msg)}</p><a class="btn" href="/">Go to sign in</a></div>` });
 
-module.exports = { esc, layout, errorPage, SETTINGS_AREA };
+module.exports = { LABELS, esc, layout, errorPage, SETTINGS_AREA };

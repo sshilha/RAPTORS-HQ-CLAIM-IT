@@ -1,4 +1,6 @@
 // ⚙ App settings → People
+// links only to what the visitor's roles can open (App Settings → Roles); administrators see everything
+const mayDo = (perm, board) => { const a = require("../reqctx").access(); if (!a || a.admin) return true; return board ? a.can(perm, board) : a.has(perm); };
 const { esc } = require("./layout");
 const { page } = require("./admin");
 const PP = require("../people");
@@ -71,8 +73,8 @@ function directoryPage({ roleBoards = [], appRolesAll = [], readOnly = false, no
       ${f.batch ? `<div class="req-note imp-note"><b>People from an import</b> <span>Showing the people touched by import #${f.batch}.</span><a class="sb-btn" href="/admin/people">Show everyone</a></div>` : ""}
       <div class="pp-toolbar">
         <div class="pp-acts"><button type="button" class="sb-btn primary" onclick="var d=document.querySelector('.add-wrap'); d.open=!d.open; if (d.open) d.querySelector('input:not([type=hidden])').focus()">+ Add person</button>
-          <a class="sb-btn" href="/admin/people/import">⇪ Import</a><a class="sb-btn" href="/admin/people/export.csv" title="Everyone in People, as a spreadsheet Import reads as is">⇩ Export</a>
-          <a class="sb-btn" href="/admin/people/cleanup">Clean up</a>
+          ${mayDo("people.import") ? `<a class="sb-btn" href="/admin/people/import">⇪ Import</a>` : ""}${mayDo("people.export") ? `<a class="sb-btn" href="/admin/people/export.csv" title="Everyone in People, as a spreadsheet Import reads as is">⇩ Export</a>` : ""}
+          ${mayDo("people.cleanup") ? `<a class="sb-btn" href="/admin/people/cleanup">Clean up</a>` : ""}
           <details class="new-list"><summary class="sb-btn">+ New list</summary>
             <form method="post" action="/admin/people/lists" class="inline-add nl-pop"><input name="name" required maxlength="60" placeholder="e.g. 2026 Season Athletes" aria-label="List name"><button class="btn-small" type="submit">Make list</button></form></details></div>
         <div class="pp-filters">${filterForm}</div>
@@ -162,9 +164,9 @@ function personPage({ roleBoards = [], assigned = [], readOnly = false, appRoles
       <section class="panel side-card"><h2>Kind</h2><p><b>${p.kind === "athlete" ? "Athlete" : "Adult"}</b> <span class="fine">${p.kind === "athlete" ? "can be put on boards as an athlete, and have parents/guardians" : "a parent/guardian, coach, volunteer or other adult"}</span></p>
         <form method="post" action="/admin/people/${p.id}/kind" onsubmit="return window.confirm('Change ${esc(String(p.first_name || "this person").replace(/'/g, ""))} to ${p.kind === "athlete" ? "an adult" : "an athlete"}? Their sign-in, claims, boards and history stay.${p.kind === "athlete" && (parents || []).length ? " Their parents/guardians stay linked; remove them if they no longer apply." : ""}')">
           <input type="hidden" name="kind" value="${p.kind === "athlete" ? "adult" : "athlete"}"><button class="sb-btn" type="submit">Change to ${p.kind === "athlete" ? "adult" : "athlete"}</button></form></section>
-      ${p.kind === "athlete" ? `<section class="panel side-card"><h2>Assessments</h2><p class="fine">Performance test results, kept year over year.</p><a class="sb-btn" href="/admin/assess/athlete/${p.id}">See results</a>${require("../assess").entryButton(p.id, p.assessDays || [], `/admin/people/${p.id}`)}</section>` : ""}
+      ${p.kind === "athlete" && mayDo("assess.setup") ? `<section class="panel side-card"><h2>Assessments</h2><p class="fine">Performance test results, kept year over year.</p><a class="sb-btn" data-x="" href="/admin/assess/athlete/${p.id}">See results</a>${require("../assess").entryButton(p.id, p.assessDays || [], `/admin/people/${p.id}`)}</section>` : ""}
       <section class="panel side-card"><h2>Boards</h2>
-        ${boards.length ? `<dl class="rc-list">${boards.map((b) => `<div><dt><a href="/admin/setup?s=${b.id}">${esc(b.name)}</a>${b.archived_at ? ` <span class="fine">(archived)</span>` : ""}</dt>
+        ${boards.length ? `<dl class="rc-list">${boards.map((b) => `<div><dt>${mayDo("board.setup", b.id) ? `<a href="/admin/setup?s=${b.id}">${esc(b.name)}</a>` : esc(b.name)}${b.archived_at ? ` <span class="fine">(archived)</span>` : ""}</dt>
           <dd>${esc([b.group_name, ...(b.tags || [])].filter(Boolean).join(" · ") || "On the list")}<span class="src">${b.claims} claim${b.claims === 1 ? "" : "s"}</span></dd></div>`).join("")}</dl>` : `<p class="muted small">Not on any board's list yet.</p>`}
         ${claimedElsewhere.length ? `<p class="fine">Also claimed on: ${claimedElsewhere.map((b) => `${esc(b.name)} (${b.claims})`).join(", ")}</p>` : ""}
       </section>
@@ -196,7 +198,7 @@ function personPage({ roleBoards = [], assigned = [], readOnly = false, appRoles
           <label class="radio-row"><input type="checkbox" name="family_emails" value="1"${p.family_emails !== false ? " checked" : ""}> <span><b>Family gets the emails</b> <span class="fine">Confirmations, cancellations, and waitlist news. Off: only ${esc(p.first_name)} gets them.</span></span></label>
           <p class="fine">${PP.isAdultAge(p) ? `${esc(p.first_name)} is 18 or older, so they can change these themselves in My Account.` : `Only admins can change these${p.birth_year ? "" : " (add a birth year so athletes 18+ can manage it themselves)"}.`}</p>
           <div class="q-actions"><button class="btn-small" type="submit">Save</button></div></form></section>` : ""}
-      <div class="mg-link"><a class="sb-btn" href="/admin/people/${p.id}/merge">Merge a duplicate into ${esc(p.first_name || "this person")}</a></div>
+      <div class="mg-link">${mayDo("people.merge") ? `<a class="sb-btn" href="/admin/people/${p.id}/merge">Merge a duplicate into ${esc(p.first_name || "this person")}</a>` : ""}</div>
       ${p.self_user_id ? `<form method="post" action="/admin/shadow/start" class="sh-person"><input type="hidden" name="user_id" value="${p.self_user_id}"><button class="sb-btn" type="submit">Sign in as ${esc(p.first_name || "this person")}</button><span class="fine">See the app exactly as they do. Emails are held, not sent.</span></form>` : ""}
       ${p.kind === "adult" || p.email ? `<section class="panel side-card" id="signin"><h2>Sign-in &amp; setup</h2>
         <dl class="rc-list">

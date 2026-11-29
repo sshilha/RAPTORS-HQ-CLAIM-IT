@@ -14,6 +14,7 @@ async function ensure() {
   ready = (async () => {
     const had = (await query(`SELECT 1 FROM information_schema.columns WHERE table_name='users' AND column_name='welcome_emailed_at'`)).rows.length;
     await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS welcome_emailed_at TIMESTAMPTZ`);
+    await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS optional_emails BOOLEAN NOT NULL DEFAULT true`);   // open spots and helper spot emails (Account → Emails)
     if (!had) await query(`UPDATE users SET welcome_emailed_at=now() WHERE welcome_emailed_at IS NULL`);   // existing accounts: already welcomed
     await query(`CREATE TABLE IF NOT EXISTS leftover_notices (item_id INT PRIMARY KEY, spots INT, sent_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
     await query(`CREATE TABLE IF NOT EXISTS app_kv (key TEXT PRIMARY KEY, value JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
@@ -78,7 +79,7 @@ async function sendSummary(key, list, now) {
       board_name: byBoard.size === 1 ? byBoard.get(first).board : "Claim It", board_link: `${APP_URL || ""}/${byBoard.size === 1 ? `b/${first}` : "dashboard"}` };
   };
   const ids = list.map((s) => s.id), boards = [...new Set(list.map((s) => s.board_id))];
-  const users = (await query(`SELECT id, email FROM users WHERE email LIKE '%@%' ORDER BY id`)).rows;
+  const users = (await query(`SELECT id, email FROM users WHERE email LIKE '%@%' AND coalesce(optional_emails, true) ORDER BY id`)).rows;   // not those who turned these off (Account → Emails)
   const fam = new Map(); for (const r of (await query(`SELECT pa.user_id, a.id, a.kind FROM parent_athletes pa JOIN athletes a ON a.id=pa.athlete_id WHERE a.archived_at IS NULL AND a.family_access
       UNION SELECT self_user_id, id, kind FROM athletes WHERE self_user_id IS NOT NULL AND archived_at IS NULL`)).rows) { if (!fam.has(r.user_id)) fam.set(r.user_id, []); fam.get(r.user_id).push(r); }
   const taken = new Set((await query(`SELECT item_id, athlete_id FROM board_claims WHERE item_id = ANY($1) AND status IN ('confirmed','waitlisted')`, [ids])).rows.map((r) => `${r.item_id}|${r.athlete_id}`));

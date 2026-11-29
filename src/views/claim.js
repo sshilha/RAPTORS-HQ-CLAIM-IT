@@ -397,7 +397,7 @@ function boardPage({ qmap = {}, user, flash, board, person, who: people, view, m
       // only the list (or the calendar) scrolls; everything above it stays put. Tiny windows fall back to normal scrolling.
       var box = document.getElementById("b-scroll"), root = document.documentElement, key = "b-scroll:" + location.pathname + ":" + (/[?&]v=cal/.test(location.search) ? "cal" : "list");
       function fit() {
-        root.classList.remove("b-fixed"); box.style.height = ""; if (window.innerWidth <= 760) return;   /* phones: the whole page scrolls */
+        root.classList.remove("b-fixed"); box.style.height = ""; if (Math.min(window.innerWidth, (window.screen && screen.width) || 1e9) <= 760 || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;   /* phones, tablets, any touchscreen: the whole page scrolls */
         root.classList.add("b-measure");   // hide the footer while measuring; keep anything else below the list (like Sign in)
         var after = Math.max(0, document.body.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom);
         root.classList.remove("b-measure");

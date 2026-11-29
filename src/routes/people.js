@@ -63,7 +63,7 @@ router.get("/", wrap(async (req, res) => {
   const batchRow = f.batch ? await IM().batch(f.batch) : null, batchIds = batchRow ? new Set(batchRow.people) : null;
   const shown = all.filter((p) => (f.status !== "norole" || p.needs_role) && (!f.q || `${p.first_name} ${p.last_name} ${p.email || ""} ${p.phone || ""}`.toLowerCase().includes(f.q))
     && (!f.list || (p.list_ids || []).includes(f.list))
-    && (!f.kind || p.kind === f.kind) && (!f.role || (p.roles || []).includes(f.role)) && (!f.team || p.team === f.team) && (!f.status || PP.statusOf(p) === f.status) && (!batchIds || batchIds.has(p.id)));
+    && (!f.kind || p.kind === f.kind) && (!f.role || (p.roles || []).includes(f.role)) && (!f.team || p.team === f.team) && (!f.status || f.status === "norole" || PP.statusOf(p) === f.status) && (!batchIds || batchIds.has(p.id)));
   const teams = [...new Set(all.map((p) => p.team).filter(Boolean))].sort(), groups = [];
   const waiting = (await query(`SELECT count(*)::int AS n FROM account_requests WHERE status='waiting'`)).rows[0].n;
   const assessDays = await require("../assess").daysFor(shown.filter((x) => x.kind === "athlete").map((x) => x.id));

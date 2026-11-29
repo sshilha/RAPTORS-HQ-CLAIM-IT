@@ -22,7 +22,7 @@ const card = (id, title, sub, body, lock = false) => SUM[id] != null ? `<section
   : `<section class="d-card a-card" id="${id}"><div class="a-h"><h2>${title}</h2>${lock ? `<span class="a-lock" title="Only admins can change this">🔒 View only</span>` : ""}</div>${sub ? `<p class="a-sub">${sub}</p>` : ""}${body}</section>`;
 const status = { waiting: ["Waiting", "wl"], approved: ["Approved", "ok"], declined: ["Declined", "no"], done: ["Done", "ok"] };
 
-function accountPage({ user, flash, u, person, kids, coaching, scope, reportBoards, requests, admin, sms, pendingPhone, devCode, myFamily = [], canShare = false, tab = "", sub = "" }) {
+function accountPage({ optional = true, user, flash, u, person, kids, coaching, scope, reportBoards, requests, admin, sms, pendingPhone, devCode, myFamily = [], canShare = false, tab = "", sub = "" }) {
   const p = person || {};
   const roles = (p.roles || []).map((r) => ROLE[r] || r);
   const nmTxt = [p.first_name, p.last_name].filter(Boolean).join(" ").trim();
@@ -44,7 +44,12 @@ function accountPage({ user, flash, u, person, kids, coaching, scope, reportBoar
       if (sub === "add" || sub === "chg") sub = "members";   // those live on Family members now
       const t = TABS.some((x) => x[0] === tab) ? tab : "account", subs = SUBS[t] || [], st = subs.some((x) => x[0] === sub) ? sub : subs[0][0];
       const name = [p.first_name, p.last_name].filter(Boolean).join(" ").trim();
-      return `<section class="bh2 a-hd"><div class="bh2-l"><span class="bh2-tile dash-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/></svg></span>
+      return `<section class="panel" id="emails"><h2>Emails</h2>
+      <form method="post" action="/account/emails" class="stack"><input type="hidden" name="optional" value="${optional ? "0" : "1"}">
+        <p>Open spots and helper spot emails are <b>${optional ? "on" : "off"}</b>. ${optional ? "These tell you when leftover spots open or a helper is needed." : "You won't get these."}</p>
+        <p class="fine">Confirmations, reminders, cancellations and messages from the club always come.</p>
+        <div class="q-actions"><button class="btn-small" type="submit">${optional ? "Turn them off" : "Turn them on"}</button></div></form></section>
+    <section class="bh2 a-hd"><div class="bh2-l"><span class="bh2-tile dash-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/></svg></span>
         <div><div class="bh2-t"><h1>My Account</h1></div><span class="bh2-meta">${esc([name, u.email].filter(Boolean).join(" · "))}</span></div></div></section>
       <nav class="bh2-tabs dash-tabs a-tabs-main">${TABS.map(([k, l]) => `<a href="/account?tab=${k}"${k === t ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
       ${subs.length > 1 ? `<nav class="sub-tabs a-subs">${subs.map(([k, l]) => `<a href="/account?tab=${t}&sub=${k}"${k === st ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>` : ""}

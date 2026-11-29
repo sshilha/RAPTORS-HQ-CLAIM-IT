@@ -70,6 +70,12 @@ const TEMPLATES = [
     subject: "Today: {{spots_text}}, claim even if you've reached your limit", heading: "Open spots today",
     body: "These sessions are today and still have open spots. You can claim them even if you've already reached your limit:\n\n{{sessions}}\n\nSpots go to whoever claims first.",
     button: { label: "See open spots", link: "board_link" }, vars: [V("spots_text", "e.g. \"3 open spots\""), V("spots", "Total open spots"), V("session_count", "How many sessions"), V("sessions", "Today's sessions, by board, with open spots"), V("board_link", "Link to the board (or My Claims when several)")] },
+  { key: "server_error", group: "Admin", name: "Server error alert", when: "The app hits an error (at most once per 30 minutes for the same error)", to: "Administrators",
+    subject: "Claim It error: {{error}}", heading: "The app hit an error", body: "**{{error}}**\n\nWhere: {{where}}\nWhen: {{when}}\n\n{{details}}\n\nIf families report trouble, this is the likely cause.", button: null,
+    vars: [V("error", "The error"), V("where", "The page or job"), V("when", "When"), V("details", "Technical details")] },
+  { key: "feedback", group: "Admin", name: "Feedback from a user", when: "Someone sends feedback from the app (Send feedback, in the footer)", to: "Administrators",
+    subject: "Claim It feedback from {{from_name}}", heading: "Feedback from {{from_name}}", body: "{{message}}\n\nFrom: {{from_name}} ({{from_email}})\nPage: {{page}}", button: null,
+    vars: [V("from_name", "Who"), V("from_email", "Their email (reply to them)"), V("message", "What they wrote"), V("page", "The page they were on")] },
   { key: "manual_message", group: "Messages", name: "A message", when: "Someone sends a message from Communication → Send a message", to: "The people picked (parents/guardians and athletes' own sign-ins)",
     subject: "{{subject}}", heading: "{{subject}}", body: "{{message}}", button: { label: "Open Claim It", link: "app_link" }, vars: [V("subject", "The subject"), V("message", "The message")] },
   { key: "role_alert", group: "Roles", name: "Role alert", when: "One of the moments a role is set to hear about (App Settings → Roles → Notifications)", to: "People whose role covers that board (and team)",
@@ -202,7 +208,9 @@ async function render(key, own = {}, override = null) {
   const heading = fill(t.heading || "", vars, true);
   const bodyF = fill(t.body, vars, true), bodyT = fill(t.body, vars, false);
   const link = t.button ? vars[t.button.link] : null, label = t.buttonLabel != null ? fill(t.buttonLabel, vars, false) : null;
-  const footer = fill(b.footer || "", vars, true);
+  // optional emails say how to turn them off (Account → Emails)
+  const OPTIONAL = ["leftover_open", "leftover_today", "helper_needed"], optOut = OPTIONAL.includes(key) ? `Don't want these? Turn off open spots and helper spot emails in your account: ${(require("./config").APP_URL || "")}/account#emails` : "";
+  const footer = [fill(b.footer || "", vars, true), optOut].filter(Boolean).join("\n\n");
   const logos = [L.club, L.app].filter(Boolean);
   const html = `<div style="background:#f3f5f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
 <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e3e8f0">
@@ -214,7 +222,7 @@ async function render(key, own = {}, override = null) {
   </div>
   ${footer ? `<div style="padding:14px 22px;border-top:1px solid #eef1f5;color:#5b6b7a;font-size:12px;line-height:1.5">${toHtml(footer).replace(/margin:0 0 14px/g, "margin:0 0 4px")}</div>` : ""}
 </div></div>`;
-  const text = [toText(fill(t.heading || "", vars, false)), toText(bodyT), link && label ? `${label}: ${link}` : "", toText(fill(b.footer || "", vars, false))].filter(Boolean).join("\n\n");
+  const text = [toText(fill(t.heading || "", vars, false)), toText(bodyT), link && label ? `${label}: ${link}` : "", toText(fill(b.footer || "", vars, false)), optOut].filter(Boolean).join("\n\n");
   return { subject, html, text, replyTo: b.reply_to || null, fromName: b.sender_name || null };
 }
 // send one: the template, filled in, branded

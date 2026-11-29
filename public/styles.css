@@ -3536,3 +3536,42 @@ label.cq > input { display: block; width: 100%; margin: 0 !important; }
 .mc-soon-b { color: #64748B; }
 .ss-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 8px; padding: 6px 4px; } .ss-bulk-on { display: inline-flex; align-items: center; gap: 10px; } .ss-bulk-on[hidden] { display: none; }
 .ss-pickl { display: flex; align-items: center; padding: 0 6px 0 2px; cursor: pointer; } .ss-pick, .ss-all { width: 17px; height: 17px; accent-color: #4caf2a; }
+/* ---- v0.83 layout pass ---- */
+/* scrolling: no boxes that trap a swipe on touchscreens */
+.ck-scroll, .b-scroll { overscroll-behavior: auto; }
+@media (hover: none), (pointer: coarse) { .ck-scroll, .b-scroll { height: auto !important; overflow: visible !important; } }
+@media (max-width: 760px), (pointer: coarse) { .si-hist ul, .sh-list, .na { max-height: none !important; overflow: visible !important; } }
+/* wide tables stay inside their box */
+.table-wrap { max-width: 100%; } .sub-body, .r-card, .db-card, .panel, .qs-sheet, .nt-sec { min-width: 0; }
+/* report categories: one strip you can swipe on phones */
+@media (max-width: 760px) { .r-cats { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .r-cats::-webkit-scrollbar { display: none; } .r-cats > a { flex: none; } }
+/* needs-attention chips wrap */
+.na-f { flex-wrap: wrap; row-gap: 6px; }
+/* My Claims header: the button goes under the text on phones */
+@media (max-width: 760px) { .mc-head { flex-wrap: wrap; } .mc-head .mc-rep { position: static !important; transform: none !important; margin: 10px 0 0 !important; order: 3; } }
+/* sign-up page filters: an even grid at full width on phones */
+@media (max-width: 760px) { .b-filters { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; } .b-filters label { min-width: 0; width: 100%; margin: 0; }
+  .b-filters select { width: 100% !important; max-width: 100%; min-width: 0; } }
+/* Group by switches stay on one line */
+.r-f button, .r-f a, .r-seg a, .r-seg button { white-space: nowrap; }
+@media (max-width: 760px) { .r-f button, .r-f a { padding-left: 10px !important; padding-right: 10px !important; } }
+/* Board setup on phones: no second "Board structure" title */
+@media (max-width: 760px) { .sp3-tree .spt-h h3, .sp3-tree .spt-h > .ic, .sp3-tree .spt-h > svg { display: none; } }
+/* person page: parent/guardian rows and the add box */
+.fam-list li, .fam-list > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .fam-list .x { margin-left: auto; }
+.inline-add { display: flex; flex-wrap: wrap; gap: 8px; } .inline-add input { flex: 1 1 180px; min-width: 0; } .inline-add button { flex: none; }
+/* Send a message: drop-downs fit on phones */
+@media (max-width: 760px) { .ms-sub { margin-left: 0; } .ms-sub select, .ms-sub input { width: 100%; max-width: 100%; } }
+/* bigger finger targets on phones */
+@media (max-width: 760px), (pointer: coarse) {
+  .r-table td a, .dir-table td a, .cm-table td a, .act-t td a { display: inline-block; padding: 7px 0; }
+  .db-card a, .mc-soon a, .d-wrap a.link-dark { display: inline-block; padding: 6px 0; }
+  input[type=checkbox], input[type=radio] { width: 22px; height: 22px; } label:has(> input[type=checkbox]), label:has(> input[type=radio]) { min-height: 40px; align-items: center; }
+  .flash-x { min-width: 40px; min-height: 40px; }
+}
+.nl-pop { width: min(340px, 86vw); } .nl-pop input { flex: 1 1 160px; }
+/* safety net: nothing makes a page scroll sideways (clip keeps pinned headers working; real scroll boxes still scroll) */
+main, .d-wrap { overflow-x: clip; }
+html, body { overflow-x: clip; }
+.fm-mode a { white-space: nowrap; } @media (max-width: 760px) { .fm-mode a { padding-left: 10px !important; padding-right: 10px !important; font-size: 13.5px; } }
+.foot-l { color: inherit; text-decoration: underline; text-underline-offset: 2px; } .info-page h1 { font-size: 24px; margin: 0 0 10px; } .info-page h2 { font-size: 17px; margin: 18px 0 6px; } .info-page ul { padding-left: 20px; } .info-page li { margin: 4px 0; } .info-page { max-width: 760px; margin: 0 auto; }
