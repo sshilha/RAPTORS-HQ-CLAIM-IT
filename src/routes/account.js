@@ -19,6 +19,13 @@ const SPOT = { profile: "account&sub=profile", phone: "account&sub=profile", ema
 const back = (anchor) => `/account${anchor && SPOT[anchor] ? `?tab=${SPOT[anchor]}` : ""}`;
 const me = async (user) => (await query(`SELECT * FROM athletes WHERE self_user_id=$1 AND archived_at IS NULL ORDER BY (kind='athlete') DESC, id LIMIT 1`, [user.id])).rows[0] || null;
 
+// optional emails (open spots, helper spots): on or off for this account
+router.post("/emails", wrap(async (req, res) => {
+  await require("../notices").ensure();
+  const on = req.body.optional === "1";
+  await query(`UPDATE users SET optional_emails=$2 WHERE id=$1`, [req.user.id, on]);
+  go(res, "/account#emails", { ok: on ? "Open spots and helper spot emails are on." : "Open spots and helper spot emails are off. You'll still get confirmations, reminders and cancellations." });
+}));
 router.get("/", wrap(async (req, res) => {
   const u = (await query(`SELECT * FROM users WHERE id=$1`, [req.user.id])).rows[0];
   const person = await me(req.user);
@@ -34,7 +41,8 @@ router.get("/", wrap(async (req, res) => {
   const myFamily = person && person.kind === "athlete" ? (await query(`SELECT coalesce(nullif(trim(p.first_name||' '||p.last_name),''), u.email) AS name FROM parent_athletes pa JOIN users u ON u.id=pa.user_id
       LEFT JOIN athletes p ON p.self_user_id=u.id WHERE pa.athlete_id=$1 ORDER BY 1`, [person.id])).rows.map((r) => r.name) : [];
   req.user.can_reports = !!scope || (await require("../familyData").people(req.user)).length > 0;
-  res.send(v.accountPage({ user: req.user, flash: flashFrom(req), u, person, kids, coaching, scope, reportBoards, requests, admin: auth.isAdmin(req.user),
+  await require("../notices").ensure(); const optional = ((await query(`SELECT optional_emails FROM users WHERE id=$1`, [req.user.id])).rows[0] || {}).optional_emails !== false;
+  res.send(v.accountPage({ optional, user: req.user, flash: flashFrom(req), u, person, kids, coaching, scope, reportBoards, requests, admin: auth.isAdmin(req.user),
     myFamily, canShare: PP.isAdultAge(person), sms: SMS.enabled(), tab: String(req.query.tab || ""), sub: String(req.query.sub || ""), pendingPhone: req.query.phone || null, devCode: req.query.dc || null }));
 }));
 

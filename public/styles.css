@@ -3574,3 +3574,4 @@ label.cq > input { display: block; width: 100%; margin: 0 !important; }
 main, .d-wrap { overflow-x: clip; }
 html, body { overflow-x: clip; }
 .fm-mode a { white-space: nowrap; } @media (max-width: 760px) { .fm-mode a { padding-left: 10px !important; padding-right: 10px !important; font-size: 13.5px; } }
+.foot-l { color: inherit; text-decoration: underline; text-underline-offset: 2px; } .info-page h1 { font-size: 24px; margin: 0 0 10px; } .info-page h2 { font-size: 17px; margin: 18px 0 6px; } .info-page ul { padding-left: 20px; } .info-page li { margin: 4px 0; } .info-page { max-width: 760px; margin: 0 auto; }

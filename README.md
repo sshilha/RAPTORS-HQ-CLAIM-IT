@@ -350,6 +350,14 @@ message (`go(res, url, { ok | err })`); every database change is additive and ru
 ## 7. Version history (short)
 
 - **v0.76.1** 👀 Preview is also in a role's edit form (under Save role), previewing the role as saved.
+- **v0.84.1** People → "N people have no app role yet · Show them" now lists them (the status filter was also reading
+  "norole" and hid everyone).
+- **v0.84** Running safely with real families: Express 4.22.3 (fixes body-parser and qs advisories; npm audit clean;
+  package-lock.json changed). Security headers (no framing by other sites, nosniff, referrer policy, permissions policy,
+  HSTS on HTTPS). Server errors (pages and background jobs) email the administrators, at most once per 30 minutes per
+  error (template "Server error alert"; staging only logs). Privacy page (public) and Send feedback (emails the
+  administrators; template "Feedback from a user"), both in the footer. Account → Emails: turn open spots and helper spot
+  emails off or on (users.optional_emails); those emails skip accounts that turned them off and say how to turn them off.
 - **v0.83** Layout and scrolling pass (audited every page for admin, coach, team manager, parent, athlete and a view-only
   role, on phone and desktop). Phones: no page scrolls sideways (was 18 admin / 10 coach / 15 manager pages); "is this a
   phone?" uses the device's real width, so report tables reliably become cards; touchscreens (phones, tablets, foldables)

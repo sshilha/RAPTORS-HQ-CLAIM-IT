@@ -219,7 +219,7 @@ async function notifyHelpers(now = new Date(), { force = false, board = null, co
   const byUser = new Map(); for (const r of fam) { if (!byUser.has(r.user_id)) byUser.set(r.user_id, []); byUser.get(r.user_id).push(r.id); }
   const mem = new Map((await query(`SELECT schedule_id, athlete_id, group_name, tags FROM schedule_members WHERE schedule_id = ANY($1)`, [[...new Set(open.map((s) => s.schedule_id))]])).rows.map((r) => [`${r.schedule_id}|${r.athlete_id}`, r]));
   const when = (t) => new Date(t).toLocaleString("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const users = (await query(`SELECT id, email FROM users WHERE email LIKE '%@%'`)).rows, { APP_URL } = require("./config");
+  const users = (await query(`SELECT id, email FROM users WHERE email LIKE '%@%' AND coalesce(optional_emails, true)`)).rows, { APP_URL } = require("./config");   // not those who turned these off
   let n = 0;
   for (const u of users) {
     const kids = byUser.get(u.id) || []; if (!kids.length) continue;   // helper spots go to families who could take them

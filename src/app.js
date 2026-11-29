@@ -9,6 +9,13 @@ const app = express();
 app.set("trust proxy", 1); // Railway sits behind a proxy
 app.use(express.urlencoded({ extended: false, limit: "15mb" })); // room for uploaded schedule PDFs
 app.use(cookieParser());
+// security headers: no framing by other sites (clickjacking), no type guessing, private referrers, HTTPS only once on HTTPS
+app.use((req, res, next) => {
+  res.set({ "X-Frame-Options": "SAMEORIGIN", "Content-Security-Policy": "frame-ancestors 'self'", "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": "camera=(), microphone=(), geolocation=()" });
+  if (req.secure || req.get("x-forwarded-proto") === "https") res.set("Strict-Transport-Security", "max-age=15552000");
+  next();
+});
 app.use(express.static(path.join(__dirname, "..", "public")));
 app.use(auth.loadUser);
 app.use(require("./shadow").middleware);   // shadow mode: an admin using the app as someone else (see src/shadow.js)
@@ -55,7 +62,8 @@ app.use("/admin/b", require("./routes/board")); // container engine actions
 app.use("/admin/people", require("./routes/people")); // ⚙ App settings → People
 app.use("/admin/requests", require("./routes/requests")); // family / change requests to approve
 app.use("/admin/roles", require("./routes/roles")); // ⚙ App settings → Roles
-app.use("/admin/messages", require("./routes/messages")); // Communication → Send a message, Send now
+app.use("/admin/messages", require("./routes/messages"));
+app.use(require("./routes/info")); // Privacy, Send feedback (footer) // Communication → Send a message, Send now
 app.use("/admin/signins", require("./routes/signins")); // sign-in history for troubleshooting
 app.use("/admin/activity", require("./routes/activity")); // the activity log: who did what, when
 app.use("/admin/email-log", require("./routes/emailLog")); // every email sent, and what happened
@@ -100,6 +108,7 @@ app.use("/s", require("./routes/publicBoard")); // public links for new boards (
 app.use((req, res) => res.status(404).send(errorPage("That page doesn't exist.")));
 app.use((err, req, res, next) => {
   console.error(err);
+  require("./alerts").serverError(err, req);   // email the administrators (at most once per 30 minutes per kind of error)
   res.status(500).send(errorPage("The server hit an error. Try again, and contact the Raptors if it keeps happening."));
 });
 
