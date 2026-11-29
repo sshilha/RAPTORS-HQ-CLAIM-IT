@@ -209,7 +209,7 @@ async function fill(f) {
   const shown = f.view && V[f.view] ? out.filter(V[f.view]) : out;
   return { cols: [["when", "Date / time", "dt"], ["session", "Session"], ["board", "Board"], ["location", "Location"], ["capacity", "Capacity", "num"], ["claimed", "Claimed", "num"], ["open", "Available", "num"],
       ["fill", "% full", "pct"], ["status", "Status"], ["waitlisted", "Waitlist", "num"], ["attend", "Attendance"], ["act", "", "act"]],
-    rows: shown, note: "Capacity counts spots taken (walk-ins and extra spots don't). Low / Nearly full use each board's thresholds when set (Board → Notifications), otherwise under 50% / 90%+. Sort any column." };
+    rows: shown, note: "Capacity counts every spot taken, including extra spots and walk-ins (the same as the sign-up page). Low / Nearly full use each board's thresholds when set (Board → Notifications), otherwise under 50% / 90%+. Sort any column." };
 }
 async function busiest(f, list = null) {
   const rows = (list || (await sessions(f))).filter((s) => s.board_type !== "rsvp" && s.capacity);

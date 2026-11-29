@@ -1,3 +1,5 @@
+// "Is this a phone?" by the device's real width: the layout width can balloon while a page loads (a wide table), which must not switch phone layouts off.
+function isPhone() { var w = Math.min(window.innerWidth, (window.screen && screen.width) || 1e9, (window.visualViewport && visualViewport.width) || 1e9); return w <= 760; }
 // App-wide behavior: 1) click a table heading to sort by it (remembered per table); 2) after you change something,
 // the page comes back to where you were instead of jumping to the top.
 (function () {
@@ -75,13 +77,15 @@
   }
   function stick() {
     var header = document.querySelector("header.dh"), top = header && getComputedStyle(header).position === "sticky" ? header.offsetHeight + (parseFloat(getComputedStyle(header).top) || 0) : 0;   // below the top bar (and a staging stripe above it)
-    var phone = window.innerWidth <= 760;
+    var phone = isPhone();
     document.querySelectorAll(".stuck").forEach(function (e) { e.classList.remove("stuck"); e.style.top = ""; e.style.zIndex = ""; });
     document.querySelectorAll(".table-wrap.head-stuck").forEach(function (w) { w.classList.remove("head-stuck"); });
     plan.forEach(function (sel, i) {
       if (phone && !PHONE_KEEP[sel]) return;
       var els = pieces(sel); if (!els.length) return;
-      if (sel === "head") els.forEach(function (th) { var w = th.closest(".table-wrap"); if (w) w.classList.add("head-stuck"); });
+      if (sel === "head") {   // a table wider than its box scrolls sideways inside it instead (its header isn't pinned)
+        els = els.filter(function (th) { var w = th.closest(".table-wrap"); return !w || w.scrollWidth <= w.clientWidth; }); if (!els.length) return;
+        els.forEach(function (th) { var w = th.closest(".table-wrap"); if (w) w.classList.add("head-stuck"); }); }
       els.forEach(function (e) { e.classList.add("stuck"); e.style.top = top + "px"; e.style.zIndex = String(40 - i); });
       if (sel !== "head") top += els[0].offsetHeight;
     });
@@ -116,7 +120,7 @@
   function tabItems(nav) { return [].slice.call(nav.querySelectorAll(":scope > a, :scope > button, :scope > span > a")).filter(function (x) { return x.textContent.trim(); }); }
   function isCurrent(x) { return x.getAttribute("aria-current") === "page" || x.classList.contains("on") || x.classList.contains("active") || x.classList.contains("now"); }
   function tabMenus() {
-    var phone = window.innerWidth <= 760;
+    var phone = isPhone();
     [].forEach.call(document.querySelectorAll(TABROWS), function (nav) {
       var items = tabItems(nav), dd = nav.previousElementSibling && nav.previousElementSibling.classList.contains("tab-dd") ? nav.previousElementSibling : null;
       var want = phone && items.length >= 2 && (items.length >= 3 || nav.scrollWidth > nav.clientWidth + 2);
@@ -143,7 +147,7 @@
   // Skips tables that are already phone-friendly or are really grids. Tables added later (Show more, live refresh) are handled too.
   var SKIP_CARDS = ".dir2, .r-grid, .cal-pick, .cal-month, .as-grid, [data-nocards], .ck-roster, .b-cal";
   function cardify(root) {
-    if (window.innerWidth > 760) return;
+    if (!isPhone()) return;
     [].forEach.call((root || document).querySelectorAll("table"), function (t) {
       if (t.matches(SKIP_CARDS) || t.closest("[data-nocards]") || !t.tHead) return;
       var heads = [].map.call(t.tHead.rows[0].cells, function (c) { return (c.innerText || "").replace(/\s+/g, " ").trim(); });
@@ -158,7 +162,7 @@
   if (window.MutationObserver) new MutationObserver(function (m) { m.forEach(function (x) { [].forEach.call(x.addedNodes, function (n) { if (n.nodeType === 1 && (n.tagName === "TABLE" || n.querySelector && n.querySelector("table"))) cardify(n.tagName === "TABLE" ? n.parentNode : n); }); }); })
     .observe(document.body, { childList: true, subtree: true });
   // ---------- 1f. phones: filters fold behind one "Filters" button; long card lists show 20 at a time; Board setup's side panels fold ----------
-  var PHONE = window.innerWidth <= 760;
+  var PHONE = isPhone();
   function activeCount(box) {
     var n = 0;
     [].forEach.call(box.querySelectorAll("input, select"), function (e) {
