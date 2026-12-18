@@ -87,7 +87,7 @@ async function newReport(req, res, scope, boards) {   // scope and boards narrow
       UNION ALL SELECT n.id, n.parent_id, n.name, t.path || ' › ' || n.name, t.d + 1, n.sort FROM board_nodes n JOIN t ON n.parent_id=t.id) SELECT id, path, d FROM t ORDER BY path`, [board.id])).rows : [];
   const level = levelsAll.find((n) => n.id === int(req.query.level)) || null;
   const subtree = level ? levelsAll.filter((n) => n.path === level.path || n.path.startsWith(level.path + " › ")).map((n) => n.id) : null;
-  const locations = (await query(`SELECT DISTINCT coalesce(nullif(i.location,''), sc.event_location) AS l FROM board_items i JOIN schedules sc ON sc.id=i.schedule_id WHERE i.schedule_id = ANY($1) AND i.canceled_at IS NULL ORDER BY 1`, [ids])).rows.map((x) => x.l).filter(Boolean);
+  const locations = (await query(`SELECT DISTINCT claimit_item_location(i.id) AS l FROM board_items i WHERE i.schedule_id = ANY($1) AND i.canceled_at IS NULL ORDER BY 1`, [ids])).rows.map((x) => x.l).filter(Boolean);
   const location = locations.includes(req.query.loc) ? req.query.loc : "";
   const days = [...new Set([].concat(req.query.d || []).concat(String(req.query.days || "").split(",")).filter((x) => String(x).length).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort();
   const q = str(req.query.q).slice(0, 80), wl = req.query.wl !== "0", blanks = [0, 1, 2, 3, 4, 6].includes(int(req.query.blanks)) ? int(req.query.blanks) : 3;

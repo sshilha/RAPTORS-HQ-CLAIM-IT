@@ -299,6 +299,50 @@ router.post("/:sid/items/delete-many", wrap(async (req, res) => {
   go(res, at(sc.id, node), skipped.length ? { [ok.length ? "ok" : "err"]: `${ok.length ? `Deleted ${ok.length} session${ok.length === 1 ? "" : "s"}. ` : ""}Skipped ${skipped.length} with claims: ${skipped.slice(0, 5).map((r) => T.slotName(r)).join("; ")}${skipped.length > 5 ? "…" : ""}. Cancel them, or remove the people first.` }
     : { ok: `Deleted ${ok.length} session${ok.length === 1 ? "" : "s"}.` });
 }));
+// edit several sessions at once: only the fields turned on change; everything else stays as each one has it
+router.post("/:sid/items/edit-many", wrap(async (req, res) => {
+  const sc = await board(req), b = req.body, ids = [].concat(b.ids || []).map(Number).filter(Boolean);
+  if (!sc || !ids.length) return go(res, at(sc && sc.id), { err: "Select the sessions to change." });
+  const rows = (await query(`SELECT i.*, to_char(i.starts_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS day,
+      (SELECT count(*)::int FROM board_claims c WHERE c.item_id=i.id AND c.status='confirmed') AS taken
+    FROM board_items i WHERE i.id = ANY($1) AND i.schedule_id=$2 ORDER BY i.starts_at, i.id`, [ids, sc.id])).rows;
+  const back = at(sc.id, (rows[0] || {}).node_id);
+  if (!rows.length) return go(res, back, { err: "Those sessions aren't on this board." });
+  const loc = b.loc_mode === "set" ? str(b.location).slice(0, 80) : null;
+  const cap = b.cap_mode === "set" ? Math.max(1, Math.min(int(b.capacity) || 0, 500)) : null;
+  const title = b.title_mode === "set" ? str(b.title).replace(/\s+/g, " ").slice(0, 80) : null;
+  const times = b.time_mode === "set" ? [str(b.start_time), str(b.end_time)] : null;
+  if (b.loc_mode === "set" && !loc) return go(res, back, { err: "Type the location, or choose Use the location from above." });
+  if (b.cap_mode === "set" && !int(b.capacity)) return go(res, back, { err: "Enter how many spots." });
+  if (times && !(/^\d{2}:\d{2}$/.test(times[0]) && /^\d{2}:\d{2}$/.test(times[1]))) return go(res, back, { err: "Pick a start and end time." });
+  if (times && times[1] <= times[0]) return go(res, back, { err: "The end time needs to be after the start time." });
+  if (!["set", "inherit"].includes(b.loc_mode) && cap == null && title == null && !times) return go(res, back, { err: "Turn on at least one thing to change." });
+  if (b.title_mode === "set" && !title && rows.some((r) => !r.starts_at)) return go(res, back, { err: "Sessions without a date need a name." });
+  let changed = 0, moved = 0; const skipCap = [], skipTime = [], T = require("../time");
+  for (const r of rows) {
+    const sets = [], args = [r.id];
+    if (b.loc_mode === "set") { args.push(loc); sets.push(`location=$${args.length}`); }
+    if (b.loc_mode === "inherit") sets.push(`location=NULL`);
+    if (title != null) { r.title = title; args.push(title); sets.push(`title=$${args.length}`); }
+    if (times) {
+      if (!r.day) skipTime.push(r);
+      else { r.starts_at = await ts(r.day, times[0]); r.ends_at = await ts(r.day, times[1]); args.push(r.starts_at); sets.push(`starts_at=$${args.length}`); args.push(r.ends_at); sets.push(`ends_at=$${args.length}`); }
+    }
+    if (sets.length) await query(`UPDATE board_items SET ${sets.join(", ")} WHERE id=$1`, args);
+    let did = sets.length > 0;
+    if (cap != null && cap !== r.capacity) {
+      if (cap < r.taken) skipCap.push(r);
+      else { moved += (await E.setCapacity(r.id, cap)).length; did = true; }
+    }
+    if (did) changed++;
+  }
+  const what = [b.loc_mode === "set" ? `location ${loc}` : b.loc_mode === "inherit" ? "location from above" : "", cap != null ? `${cap} spot${cap === 1 ? "" : "s"}` : "", title != null ? `name "${title}"` : "",
+    times ? `times ${times[0]}–${times[1]}` : ""].filter(Boolean).join(", ");
+  if (changed) require("../activity").record(req, { kind: "boards", summary: `Changed ${changed} session${changed === 1 ? "" : "s"} (${what}): ${rows.slice(0, 8).map((r) => T.slotName(r)).join("; ")}${rows.length > 8 ? "…" : ""}`, boardId: sc.id }).catch(() => {});
+  const notes = [skipCap.length ? `Kept the spots on ${skipCap.length} that already have more people than that: ${skipCap.slice(0, 5).map((r) => T.slotName(r)).join("; ")}${skipCap.length > 5 ? "…" : ""}.` : "",
+    skipTime.length ? `${skipTime.length} without a date kept no times.` : "", moved ? `${moved} moved off the waitlist.` : ""].filter(Boolean).join(" ");
+  go(res, back, { [changed ? "ok" : "err"]: `${changed ? `Changed ${changed} session${changed === 1 ? "" : "s"} (${what}).` : "Nothing changed."}${notes ? " " + notes : ""}` });
+}));
 router.post("/:sid/items/:iid", wrap(async (req, res) => {
   const sc = await board(req);
   const it = (await query(`SELECT * FROM board_items WHERE id=$1 AND schedule_id=$2`, [int(req.params.iid), sc.id])).rows[0];

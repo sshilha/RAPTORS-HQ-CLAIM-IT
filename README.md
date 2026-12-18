@@ -350,6 +350,11 @@ message (`go(res, url, { ok | err })`); every database change is additive and ru
 ## 7. Version history (short)
 
 - **v0.76.1** 👀 Preview is also in a role's edit form (under Save role), previewing the role as saved.
+- **v0.85** Setup: **Edit selected** next to Delete selected changes several sessions at once (location, or "use the
+  location from above"; spots; name; start and end time, each keeping its date). Only what you turn on changes; spots
+  aren't lowered below who's already in. A level's location now reaches emails, calendar invites, My Claims, check-in
+  and reports (they used to skip from the session straight to the board's main location). New database function
+  `claimit_item_location`, created on start.
 - **v0.84.1** People → "N people have no app role yet · Show them" now lists them (the status filter was also reading
   "norole" and hid everyone).
 - **v0.84** Running safely with real families: Express 4.22.3 (fixes body-parser and qs advisories; npm audit clean;

@@ -74,7 +74,7 @@ function panels({ sc, tree, topItems, totals, eff, sel }) {
     body = `<section class="sp-card"><div class="sp-card-h">${IC.clock}<b>${esc(L.slot.many)}</b><span class="fine">${(sc && sc.board_type === "rsvp") ? "(events to RSVP)" : "(spots to claim)"}</span>
         ${locked ? "" : `${SC.usesCalendar(sc) ? `<button type="button" class="sb-btn" data-copy-day="${t ? t.node.id : ""}">Copy a day</button>` : ""}<button type="button" class="sb-btn primary" data-add-item="${t ? t.node.id : ""}">${IC.plus}Add ${esc(L.slot.one.toLowerCase())}</button>`}</div>
       ${items.length ? `${locked ? "" : `<div class="ss-bulk"><label class="radio-row"><input type="checkbox" class="ss-all"> Select all</label>
-        <span class="ss-bulk-on" hidden><b class="ss-n">0</b> selected <button type="button" class="sb-btn sm danger ss-delsel">${IC.trash}Delete selected</button><button type="button" class="link-dark ss-clear">Clear</button></span></div>`}<ul class="ss-list">${items.map(row).join("")}</ul>` : `<div class="sp-empty">${IC.clock}<b>No ${esc(L.slot.many.toLowerCase())} yet.</b><span>Add one, and people can start claiming it once the board is published.</span></div>`}</section>`;
+        <span class="ss-bulk-on" hidden><b class="ss-n">0</b> selected <button type="button" class="sb-btn sm ss-editsel">${IC.edit}Edit selected</button><button type="button" class="sb-btn sm danger ss-delsel">${IC.trash}Delete selected</button><button type="button" class="link-dark ss-clear">Clear</button></span></div>`}<ul class="ss-list" data-from="${esc((() => { const l = (t && t.eff.location) || sc.event_location; return l ? `${l}, from ${t && t.eff.location && t.eff.from.location !== sc.name ? t.eff.from.location : "the board"}` : "none set"; })())}">${items.map(row).join("")}</ul>` : `<div class="sp-empty">${IC.clock}<b>No ${esc(L.slot.many.toLowerCase())} yet.</b><span>Add one, and people can start claiming it once the board is published.</span></div>`}</section>`;
   } else {
     body = `<section class="sp-card"><div class="sp-card-h">${LEVEL_IC[(lvl + 1) % LEVEL_IC.length]}<b>${esc(childW.many)}</b><span class="fine">in ${esc(t ? t.node.name : "this board")}</span>
         ${locked ? "" : `<a class="sb-btn" href="/admin/b/${sc.id}/import-level?parent=${t ? t.node.id : ""}" title="Add a level exported from another copy of Claim It">Import a level</a><button type="button" class="sb-btn primary" data-add-node="${t ? t.node.id : ""}" data-word="${esc(childW.one)}">${IC.plus}Add ${esc(childW.one.toLowerCase())}</button>`}</div>
@@ -287,7 +287,7 @@ function setupPage({ canceled = [], user, flash, sc, tree, topItems, totals, eff
       <div class="dlg-head"><h2></h2><button type="button" class="dlg-x" data-close>×</button></div>
       ${SC.usesCalendar(sc) ? `<div class="sd-row"><label>Date<input type="date" name="date"></label><label>Start<input type="time" name="start_time"></label><label>End<input type="time" name="end_time"></label></div>` : ""}
       <label><span>Name ${SC.usesCalendar(sc) ? `<span class="opt">(optional when it has a date)</span>` : ""}</span><input name="title" maxlength="80" placeholder="e.g. Lower field"></label>
-      <div class="sd-row">${(sc && sc.board_type === "rsvp") ? `<input type="hidden" name="capacity" value="500">` : `<label>Spots<input type="number" name="capacity" min="1" max="500" required></label>`}<label><span>Location <span class="opt">(optional)</span></span><input name="location" list="app-locations" maxlength="80"></label></div>
+      <div class="sd-row">${(sc && sc.board_type === "rsvp") ? `<input type="hidden" name="capacity" value="500">` : `<label>Spots<input type="number" name="capacity" min="1" max="500" required></label>`}<label><span>Location <span class="opt">(optional)</span></span><input name="location" list="app-locations" maxlength="80" placeholder="Empty: use the location from above"></label></div>
       ${SC.usesCalendar(sc) ? `<fieldset class="sd-rep sd-split-f"><label class="radio-row"><input type="checkbox" name="split" value="1"> <b>Split into time slots</b> <span class="fine">e.g. 3:00 to 7:00, a slot every 30 minutes</span></label>
         <div class="sd-split" hidden><label>Each slot<select name="every">${[5, 10, 15, 20, 30, 45, 60, 90, 120].map((m) => `<option value="${m}"${m === 30 ? " selected" : ""}>${m < 60 ? `${m} minutes` : m === 60 ? "1 hour" : `${m / 60} hours`}</option>`).join("")}</select></label><span class="fine sd-slots"></span></div></fieldset>
       <fieldset class="sd-rep sd-when-f"><span class="q-label">Which days</span>
@@ -298,6 +298,18 @@ function setupPage({ canceled = [], user, flash, sc, tree, topItems, totals, eff
         <p class="sd-count fine"></p></fieldset>` : ""}
       <p class="fine sd-err" hidden></p>
       <div class="q-actions"><button type="button" class="btn-ghost" data-close>Cancel</button><button class="btn-small" type="submit">Save</button></div></form></dialog>
+    <dialog class="edit-dlg sd" id="dlg-bulk"><form method="post" action="/admin/b/${sc.id}/items/edit-many" class="stack"><span class="bk-ids"></span>
+      <div class="dlg-head"><h2>Edit <span class="bk-n"></span> selected</h2><button type="button" class="dlg-x" data-close>×</button></div>
+      <p class="fine">Only what you change here is saved. Everything else stays as each ${esc(L.slot.one.toLowerCase())} has it.</p>
+      <label>Location<select name="loc_mode"><option value="">Don't change</option><option value="inherit">Use the location from above</option><option value="set">Set a location</option></select></label>
+      <label class="bk-set" data-for="loc_mode" hidden><span>New location</span><input name="location" list="app-locations" maxlength="80"></label>
+      ${(sc && sc.board_type === "rsvp") ? "" : `<label>Spots<select name="cap_mode"><option value="">Don't change</option><option value="set">Set the number of spots</option></select></label>
+      <label class="bk-set" data-for="cap_mode" hidden><span>Spots each</span><input type="number" name="capacity" min="1" max="500"></label>`}
+      <label>Name<select name="title_mode"><option value="">Don't change</option><option value="set">Set the name</option></select></label>
+      <label class="bk-set" data-for="title_mode" hidden><span>New name ${SC.usesCalendar(sc) ? `<span class="opt">(can be empty for dated ones)</span>` : ""}</span><input name="title" maxlength="80"></label>
+      ${SC.usesCalendar(sc) ? `<label>Times<select name="time_mode"><option value="">Don't change</option><option value="set">Set the start and end time (each keeps its date)</option></select></label>
+      <div class="sd-row bk-set" data-for="time_mode" hidden><label>Start<input type="time" name="start_time"></label><label>End<input type="time" name="end_time"></label></div>` : ""}
+      <div class="q-actions"><button type="button" class="btn-ghost" data-close>Cancel</button><button class="btn-small" type="submit">Save changes</button></div></form></dialog>
     ${SC.usesCalendar(sc) ? `<dialog class="edit-dlg sd" id="dlg-copyday"><form method="post" action="/admin/b/${sc.id}/copy-day" class="stack"><input type="hidden" name="node_id"><input type="hidden" name="to">
       <div class="dlg-head"><h2>Copy a day</h2><button type="button" class="dlg-x" data-close>×</button></div>
       <p class="fine">Copies every ${esc(L.slot.one.toLowerCase())} on one day (times, spots, names and places, but no claims) onto the days you pick. Anything already there at the same time is skipped.</p>
@@ -352,8 +364,12 @@ const CLIENT_JS = `
     document.addEventListener("change", function (e) { var all = q(".ss-all");
       if (all && e.target === all) { picks().forEach(function (c) { c.checked = all.checked; }); sync(); } else if (e.target.classList && e.target.classList.contains("ss-pick")) sync(); });
     document.addEventListener("click", function (e) {
-      var t = e.target.closest && e.target.closest(".ss-clear, .ss-delsel"); if (!t) return;
+      var t = e.target.closest && e.target.closest(".ss-clear, .ss-delsel, .ss-editsel"); if (!t) return;
       if (t.classList.contains("ss-clear")) { picks().forEach(function (c) { c.checked = false; }); sync(); return; }
+      if (t.classList.contains("ss-editsel")) { var bk = document.getElementById("dlg-bulk"), bf = bk.querySelector("form"), sel = chosen(), box = bk.querySelector(".bk-ids"), list = q(".ss-list");
+        bf.reset(); box.innerHTML = ""; sel.forEach(function (x) { var i = document.createElement("input"); i.type = "hidden"; i.name = "ids"; i.value = x.value; box.appendChild(i); });
+        bk.querySelector(".bk-n").textContent = sel.length; var from = list && list.dataset.from; bf.loc_mode.options[1].textContent = "Use the location from above" + (from ? " (" + from + ")" : "");
+        bk.querySelectorAll(".bk-set").forEach(function (x) { x.hidden = true; }); bk.showModal(); return; }
       var c = chosen(), withClaims = c.filter(function (x) { return +x.dataset.claims; }).length, n = c.length - withClaims;
       if (!n) { alert("All of these have claims, so none can be deleted. Cancel them or remove the people first."); return; }
       if (!confirm("Delete " + n + " session" + (n === 1 ? "" : "s") + "? This can't be undone." + (withClaims ? "\\n\\n" + withClaims + " with claims will be skipped." : ""))) return;
@@ -362,6 +378,8 @@ const CLIENT_JS = `
       document.body.appendChild(f); f.submit();
     });
   })();
+  document.addEventListener("change", function (e) { var bk = e.target.closest && e.target.closest("#dlg-bulk"); if (!bk || e.target.tagName !== "SELECT") return;
+    bk.querySelectorAll('.bk-set[data-for="' + e.target.name + '"]').forEach(function (x) { x.hidden = e.target.value !== "set"; var f = x.querySelector("input"); if (!x.hidden && f) f.focus(); }); });
   function nameOf(id) { var a = document.querySelector('.tn[data-id="' + id + '"] > .tn-row .tn-name'); return a ? a.textContent : ""; }
   document.addEventListener("click", function (e) {
     var t = e.target.closest("button, a"); if (!t) { document.querySelectorAll(".tn-menu").forEach(function (m) { m.hidden = true; }); return; }

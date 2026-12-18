@@ -4,7 +4,7 @@ const { slotName, fmtDateTime } = require("../time");
 const { esc } = require("../views/layout");
 
 async function details(claimId) {
-  return (await query(`SELECT c.*, i.title, i.starts_at, i.ends_at, i.location, sc.name AS board_name, sc.contact_name, sc.contact_info, sc.event_location, sc.settings AS board_settings,
+  return (await query(`SELECT c.*, i.title, i.starts_at, i.ends_at, claimit_item_location(i.id) AS location, sc.name AS board_name, sc.contact_name, sc.contact_info, sc.event_location, sc.settings AS board_settings,
       (SELECT name FROM board_nodes WHERE id=i.node_id) AS level,
       a.first_name, a.last_name, a.self_user_id, a.email AS athlete_email, a.family_emails, sc.share_code,
       ARRAY(SELECT u.email FROM parent_athletes pa JOIN users u ON u.id=pa.user_id WHERE pa.athlete_id=a.id) AS parent_emails,

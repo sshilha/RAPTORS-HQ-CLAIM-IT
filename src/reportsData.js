@@ -22,7 +22,7 @@ const teamAllowed = (f, boardId, team) => !f.teamsBy || !f.teamsBy[boardId] || f
 function more(f, args) {
   const w = [];
   if (f.levels && f.levels.length) { args.push(f.levels); w.push(`i.node_id = ANY($${args.length})`); }
-  if (f.location) { args.push(f.location); w.push(`coalesce(nullif(i.location,''), sc.event_location) = $${args.length}`); }
+  if (f.location) { args.push(f.location); w.push(`claimit_item_location(i.id) = $${args.length}`); }
   if (f.days && f.days.length) { args.push(f.days); w.push(`EXTRACT(DOW FROM i.starts_at AT TIME ZONE '${TZ}')::int = ANY($${args.length})`); }
   if (f.btype) { args.push(f.btype); w.push(`sc.board_type = $${args.length}`); }   // Session type = the board's type
   if (f.when === "up") w.push(`i.starts_at >= now()`); if (f.when === "past") w.push(`coalesce(i.ends_at, i.starts_at) < now()`);   // When
@@ -32,7 +32,7 @@ function more(f, args) {
 // sessions in range, with their level path and counts
 async function sessions(f) {
   const { boards, from, to, past = false } = f, [lo, hi] = span("$2", "$3"), args = [boards, from, to], x = more(f, args), tj = teamCond(f, args, "i.schedule_id", "c.athlete_id");
-  return (await query(`SELECT (i.settings ? 'helper_claim') AS helper, i.id, i.title, i.starts_at, i.ends_at, i.capacity, coalesce(nullif(i.location,''), sc.event_location) AS location, i.schedule_id AS board_id, sc.name AS board, sc.board_type, sc.question,
+  return (await query(`SELECT (i.settings ? 'helper_claim') AS helper, i.id, i.title, i.starts_at, i.ends_at, i.capacity, claimit_item_location(i.id) AS location, i.schedule_id AS board_id, sc.name AS board, sc.board_type, sc.question,
       (SELECT string_agg(n.name, ' › ' ORDER BY n.d DESC) FROM (WITH RECURSIVE up AS (SELECT id, parent_id, name, 0 AS d FROM board_nodes WHERE id=i.node_id
          UNION ALL SELECT p.id, p.parent_id, p.name, up.d+1 FROM board_nodes p JOIN up ON p.id=up.parent_id) SELECT * FROM up) n) AS path,
       count(c.*) FILTER (WHERE c.status='confirmed')::int AS claimed, count(c.*) FILTER (WHERE c.status='confirmed')::int AS taken, count(c.*) FILTER (WHERE c.status='waitlisted')::int AS waitlisted,
@@ -52,7 +52,7 @@ async function claimsIn(f, { past = true, statuses = ["confirmed"] } = {}) {
   x += teamCond(f, args, "i.schedule_id", "c.athlete_id");
   if (f.who) { args.push(Number(f.who)); x += ` AND c.athlete_id = $${args.length}`; }   // Claims: one person
   return (await query(`SELECT c.id, c.status, c.attended, c.walk_in, c.note, c.counts, c.added_by_admin, c.rsvp, c.created_at, c.canceled_at, c.promoted_at, a.id AS athlete_id, a.first_name, a.last_name, m.group_name AS team, i.id AS item_id, i.title, i.starts_at, i.ends_at,
-      sc.name AS board, sc.board_type, i.schedule_id AS board_id, i.settings AS item_settings, coalesce(nullif(i.location,''), sc.event_location) AS location,
+      sc.name AS board, sc.board_type, i.schedule_id AS board_id, i.settings AS item_settings, claimit_item_location(i.id) AS location,
       (SELECT string_agg(n.name, ' › ' ORDER BY n.d DESC) FROM (WITH RECURSIVE up AS (SELECT id, parent_id, name, 0 AS d FROM board_nodes WHERE id=i.node_id
          UNION ALL SELECT p.id, p.parent_id, p.name, up.d+1 FROM board_nodes p JOIN up ON p.id=up.parent_id) SELECT * FROM up) n) AS path
     FROM board_claims c JOIN board_items i ON i.id=c.item_id JOIN schedules sc ON sc.id=i.schedule_id JOIN athletes a ON a.id=c.athlete_id

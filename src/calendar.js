@@ -26,7 +26,7 @@ async function verify(token) {
 }
 // the .ics file for one claim
 async function ics(claimId) {
-  const d = (await query(`SELECT c.id, c.status, a.first_name, i.title, i.starts_at, i.ends_at, i.location, n.name AS level, sc.name AS board_name, sc.event_location, sc.contact_name, sc.contact_info
+  const d = (await query(`SELECT c.id, c.status, a.first_name, i.title, i.starts_at, i.ends_at, claimit_item_location(i.id) AS location, n.name AS level, sc.name AS board_name, sc.event_location, sc.contact_name, sc.contact_info
     FROM board_claims c JOIN athletes a ON a.id=c.athlete_id JOIN board_items i ON i.id=c.item_id JOIN schedules sc ON sc.id=i.schedule_id LEFT JOIN board_nodes n ON n.id=i.node_id WHERE c.id=$1`, [claimId])).rows[0];
   if (!d || !d.starts_at) return null;
   const z = (t) => new Date(t).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -40,7 +40,7 @@ async function ics(claimId) {
 }
 // one claim's event, for the in-app Add to calendar menu
 async function eventOf(claimId) {
-  return (await query(`SELECT c.id, c.status, c.athlete_id, a.first_name, i.title, i.starts_at, i.ends_at, i.location, n.name AS level, sc.name AS board_name, sc.event_location, sc.contact_name, sc.contact_info
+  return (await query(`SELECT c.id, c.status, c.athlete_id, a.first_name, i.title, i.starts_at, i.ends_at, claimit_item_location(i.id) AS location, n.name AS level, sc.name AS board_name, sc.event_location, sc.contact_name, sc.contact_info
     FROM board_claims c JOIN athletes a ON a.id=c.athlete_id JOIN board_items i ON i.id=c.item_id JOIN schedules sc ON sc.id=i.schedule_id LEFT JOIN board_nodes n ON n.id=i.node_id WHERE c.id=$1`, [claimId])).rows[0] || null;
 }
 // Outlook on the web (outlook.com, or Microsoft 365 work/school accounts): its "new event" page, filled in
