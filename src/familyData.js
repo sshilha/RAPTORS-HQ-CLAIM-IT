@@ -16,7 +16,7 @@ async function people(user) {
 async function claims(ids, { board = null } = {}) {
   if (!ids.length) return [];
   return (await query(`SELECT c.id, c.status, c.attended, c.rsvp, c.note, c.created_at, c.canceled_at, a.id AS athlete_id, a.first_name, a.last_name,
-      i.id AS item_id, i.title, i.starts_at, i.ends_at, coalesce(nullif(i.location,''), sc.event_location) AS location, sc.id AS board_id, sc.name AS board, sc.board_type,
+      i.id AS item_id, i.title, i.starts_at, i.ends_at, claimit_item_location(i.id) AS location, sc.id AS board_id, sc.name AS board, sc.board_type,
       (SELECT string_agg(n.name, ' › ' ORDER BY n.d DESC) FROM (WITH RECURSIVE up AS (SELECT id, parent_id, name, 0 AS d FROM board_nodes WHERE id=i.node_id
          UNION ALL SELECT p.id, p.parent_id, p.name, up.d+1 FROM board_nodes p JOIN up ON p.id=up.parent_id) SELECT * FROM up) n) AS path
     FROM board_claims c JOIN board_items i ON i.id=c.item_id JOIN schedules sc ON sc.id=i.schedule_id JOIN athletes a ON a.id=c.athlete_id

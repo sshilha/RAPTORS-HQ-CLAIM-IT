@@ -69,6 +69,19 @@ async function migrate() {
     ALTER TABLE board_claims ADD COLUMN IF NOT EXISTS override BOOLEAN NOT NULL DEFAULT false;
     CREATE UNIQUE INDEX IF NOT EXISTS uq_claims_cancel ON board_claims (cancel_token) WHERE cancel_token IS NOT NULL;
   `);
+  // Where an item happens: its own location, else the nearest level above that sets one, else the board's default,
+  // else the board's main location. Emails, calendar invites, My Claims, check-in and reports all use this.
+  await query(`
+    CREATE OR REPLACE FUNCTION claimit_item_location(p_item INTEGER) RETURNS TEXT LANGUAGE sql STABLE AS $fn$
+      WITH RECURSIVE up AS (
+        SELECT n.id, n.parent_id, n.settings, 0 AS d FROM board_items i JOIN board_nodes n ON n.id = i.node_id WHERE i.id = p_item
+        UNION ALL SELECT n.id, n.parent_id, n.settings, up.d + 1 FROM board_nodes n JOIN up ON n.id = up.parent_id)
+      SELECT coalesce(
+        (SELECT nullif(btrim(location), '') FROM board_items WHERE id = p_item),
+        (SELECT nullif(btrim(settings->>'location'), '') FROM up WHERE nullif(btrim(settings->>'location'), '') IS NOT NULL ORDER BY d LIMIT 1),
+        (SELECT coalesce(nullif(btrim(sc.settings->>'location'), ''), nullif(btrim(sc.event_location), '')) FROM board_items i JOIN schedules sc ON sc.id = i.schedule_id WHERE i.id = p_item))
+    $fn$;
+  `);
 }
 
 module.exports = { migrate };
